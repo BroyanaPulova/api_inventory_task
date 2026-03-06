@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IP Inventory Manager</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #334155;
+    --border: #475569;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+  header a {
+    color: var(--primary);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  header a:hover { text-decoration: underline; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 24px;
+  }
+
+  .card h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  .form-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 160px;
+  }
+
+  .form-group label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  input, select {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+
+  button {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 20px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+  }
+  button:hover { background: var(--primary-hover); }
+  button.secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  button.secondary:hover { background: var(--border); }
+
+  .ip-rows { margin-bottom: 12px; }
+  .ip-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .ip-row input { flex: 1; min-width: 180px; }
+  .ip-row select { width: 100px; }
+  .ip-row .remove-btn {
+    background: transparent;
+    color: var(--red);
+    font-size: 1.1rem;
+    padding: 4px 8px;
+    border: 1px solid var(--red);
+    border-radius: 6px;
+    line-height: 1;
+  }
+  .ip-row .remove-btn:hover { background: var(--red); color: #fff; }
+
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    font-size: 0.875rem;
+    font-weight: 500;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    max-width: 400px;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.success { background: #166534; color: #bbf7d0; }
+  .toast.error   { background: #991b1b; color: #fecaca; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  thead th {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--border);
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+  }
+  tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--surface2);
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.8rem;
+  }
+  tbody tr:hover { background: var(--surface2); }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  .badge.free     { background: #064e3b; color: var(--green); }
+  .badge.reserved { background: #713f12; color: var(--yellow); }
+  .badge.assigned { background: #1e3a5f; color: var(--primary); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+
+  .table-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .table-controls .count { font-size: 0.8rem; color: var(--text-muted); }
+
+  @media (max-width: 640px) {
+    .form-row { flex-direction: column; }
+    .form-group { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>IP Inventory Manager</h1>
+    <a href="/swagger">API Docs (Swagger)</a>
+  </header>
+
+  <!-- Add IPs to Pool -->
+  <div class="card">
+    <h2>Add IPs to Pool</h2>
+    <div class="ip-rows" id="ipRows">
+      <div class="ip-row">
+        <input type="text" placeholder="IP address (e.g. 95.44.73.19)" class="ip-input">
+        <select class="ip-type-select">
+          <option value="IPv4">IPv4</option>
+          <option value="IPv6">IPv6</option>
+        </select>
+        <button class="remove-btn" onclick="removeRow(this)" title="Remove">&times;</button>
+      </div>
+    </div>
+    <div class="btn-group">
+      <button class="secondary" onclick="addRow()">+ Add Row</button>
+      <button onclick="submitPool()">Submit to Pool</button>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card">
+    <h2>Service Operations</h2>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Service ID</label>
+        <input type="text" id="svcReserveId" placeholder="e.g. svc-001">
+      </div>
+      <div class="form-group">
+        <label>IP Type</label>
+        <select id="svcReserveType">
+          <option value="Both">Both</option>
+          <option value="IPv4">IPv4</option>
+          <option value="IPv6">IPv6</option>
+        </select>
+      </div>
+      <button onclick="reserveIp()">Reserve IP</button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Service ID</label>
+        <input type="text" id="svcLookupId" placeholder="e.g. svc-001">
+      </div>
+      <button onclick="lookupService()">Look Up</button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Old Service ID</label>
+        <input type="text" id="svcChangeOld" placeholder="Old service ID">
+      </div>
+      <div class="form-group">
+        <label>New Service ID</label>
+        <input type="text" id="svcChangeNew" placeholder="New service ID">
+      </div>
+      <button onclick="changeServiceId()">Transfer</button>
+    </div>
+  </div>
+
+  <!-- Lookup Result -->
+  <div class="card" id="lookupResult" style="display:none">
+    <h2>Lookup Result</h2>
+    <div id="lookupBody"></div>
+  </div>
+
+  <!-- IP Pool Table -->
+  <div class="card">
+    <div class="table-controls">
+      <h2 style="margin-bottom:0">IP Pool Inventory</h2>
+      <div>
+        <span class="count" id="poolCount"></span>
+        <button class="secondary" onclick="refreshTable()">Refresh</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>IP Address</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Service ID</th>
+            <th>Reserved At</th>
+            <th>Assigned At</th>
+          </tr>
+        </thead>
+        <tbody id="poolBody">
+          <tr><td colspan="6" class="empty-state">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+async function apiCall(url, method, body) {
+  try {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + url, opts);
+    const data = await res.json();
+    return { ok: res.ok, status: res.status, data };
+  } catch (e) {
+    return { ok: false, status: 0, data: { statusMessage: e.message } };
+  }
+}
+
+function addRow() {
+  const container = document.getElementById('ipRows');
+  const row = document.createElement('div');
+  row.className = 'ip-row';
+  row.innerHTML = `
+    <input type="text" placeholder="IP address (e.g. 95.44.73.19)" class="ip-input">
+    <select class="ip-type-select">
+      <option value="IPv4">IPv4</option>
+      <option value="IPv6">IPv6</option>
+    </select>
+    <button class="remove-btn" onclick="removeRow(this)" title="Remove">&times;</button>`;
+  container.appendChild(row);
+}
+
+function removeRow(btn) {
+  const rows = document.querySelectorAll('.ip-row');
+  if (rows.length > 1) btn.parentElement.remove();
+}
+
+async function submitPool() {
+  const rows = document.querySelectorAll('.ip-row');
+  const ipAddresses = [];
+  for (const row of rows) {
+    const ip = row.querySelector('.ip-input').value.trim();
+    const ipType = row.querySelector('.ip-type-select').value;
+    if (ip) ipAddresses.push({ ip, ipType });
+  }
+  if (ipAddresses.length === 0) {
+    showToast('Enter at least one IP address', 'error');
+    return;
+  }
+
+  const { ok, data } = await apiCall('/ip-inventory/ip-pool', 'POST', { ipAddresses });
+  if (ok) {
+    showToast('IPs added to pool', 'success');
+    refreshTable();
+    document.querySelectorAll('.ip-input').forEach(i => i.value = '');
+  } else {
+    showToast(data.statusMessage || 'Failed', 'error');
+  }
+}
+
+async function reserveIp() {
+  const serviceId = document.getElementById('svcReserveId').value.trim();
+  const ipType = document.getElementById('svcReserveType').value;
+  if (!serviceId) { showToast('Enter a Service ID', 'error'); return; }
+
+  const { ok, data } = await apiCall('/ip-inventory/reserve-ip', 'POST', { serviceId, ipType });
+  if (ok && data.ipAddresses) {
+    const ips = data.ipAddresses.map(a => a.ip + ' (' + a.ipType + ')').join(', ');
+    showToast('Reserved: ' + ips, 'success');
+    refreshTable();
+  } else {
+    showToast(data.statusMessage || 'Failed', 'error');
+  }
+}
+
+async function lookupService() {
+  const serviceId = document.getElementById('svcLookupId').value.trim();
+  if (!serviceId) { showToast('Enter a Service ID', 'error'); return; }
+
+  const { ok, data } = await apiCall('/ip-inventory/serviceId?serviceId=' + encodeURIComponent(serviceId), 'GET');
+  const box = document.getElementById('lookupResult');
+  const body = document.getElementById('lookupBody');
+  box.style.display = 'block';
+
+  if (ok && data.ipAddresses && data.ipAddresses.length > 0) {
+    let html = '<table><thead><tr><th>IP</th><th>Type</th></tr></thead><tbody>';
+    for (const a of data.ipAddresses) {
+      html += '<tr><td>' + a.ip + '</td><td>' + a.ipType + '</td></tr>';
+    }
+    html += '</tbody></table>';
+    body.innerHTML = html;
+  } else if (ok && data.ipAddresses && data.ipAddresses.length === 0) {
+    body.innerHTML = '<p class="empty-state">No IPs found for this service</p>';
+  } else {
+    body.innerHTML = '<p class="empty-state">' + (data.statusMessage || 'Error') + '</p>';
+  }
+}
+
+async function changeServiceId() {
+  const serviceIdOld = document.getElementById('svcChangeOld').value.trim();
+  const serviceId = document.getElementById('svcChangeNew').value.trim();
+  if (!serviceIdOld || !serviceId) {
+    showToast('Enter both old and new Service IDs', 'error');
+    return;
+  }
+
+  const { ok, data } = await apiCall('/ip-inventory/serviceId-change', 'POST', { serviceIdOld, serviceId });
+  if (ok) {
+    showToast('Service ID transferred', 'success');
+    refreshTable();
+  } else {
+    showToast(data.statusMessage || 'Failed', 'error');
+  }
+}
+
+async function refreshTable() {
+  const { ok, data } = await apiCall('/ip-inventory/list', 'GET');
+  const tbody = document.getElementById('poolBody');
+  const count = document.getElementById('poolCount');
+
+  if (!ok || !data.ipAddresses) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Failed to load data</td></tr>';
+    return;
+  }
+
+  count.textContent = data.ipAddresses.length + ' total';
+
+  if (data.ipAddresses.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Pool is empty. Add IPs above.</td></tr>';
+    return;
+  }
+
+  let html = '';
+  for (const ip of data.ipAddresses) {
+    html += '<tr>' +
+      '<td>' + ip.ip + '</td>' +
+      '<td>' + ip.ipType + '</td>' +
+      '<td><span class="badge ' + ip.status + '">' + ip.status + '</span></td>' +
+      '<td>' + (ip.serviceId || '-') + '</td>' +
+      '<td>' + (ip.reservedAt || '-') + '</td>' +
+      '<td>' + (ip.assignedAt || '-') + '</td>' +
+      '</tr>';
+  }
+  tbody.innerHTML = html;
+}
+
+refreshTable();
+</script>
+</body>
+</html>
